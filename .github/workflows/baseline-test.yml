@@ -1,0 +1,22 @@
+name: Baseline tests v0.7.7
+
+on:
+  push:
+    branches: [v0.7.7-baseline-test]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: larp-gpu unit tests
+        shell: pwsh
+        run: |
+          cargo test --locked --lib -p larp-gpu
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
