@@ -180,6 +180,7 @@ pub(crate) struct HostPolicy {
     pub compact_prebuilt_rt: bool,
     pub keep_updatable_rt_whole: bool,
     pub order_rt_position_copies: bool,
+    pub structure_copy_wait: bool,
     // Snapshot for reporting. The translator owns this switch and its override.
     pub bvh_fences: bool,
 }
@@ -255,6 +256,7 @@ impl HostPolicy {
             },
             keep_updatable_rt_whole: nvidia_wine,
             order_rt_position_copies: nvidia_wine,
+            structure_copy_wait: wine,
             bvh_fences: amd,
         }
     }

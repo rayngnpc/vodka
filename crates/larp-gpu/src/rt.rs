@@ -2788,9 +2788,26 @@ fn structure_buffer(size: u64, what: &'static str, backing: Backing) -> Option<(
 /// ([`ready`]), and where no buffer could be made: rather than a null the title breaks on,
 /// title memory, in which every build is then refused as in no block of ours (counted, said
 /// once), and whose free is the title's.
+/// With `LARP_RT=off` ([`off`]) the title's function makes every block too: nothing is built in
+/// one, so none holds card memory.
 pub(crate) fn block(size: u64, title: impl FnOnce(u64) -> u64) -> u64 {
     if ready().is_none() {
         return title(size);
+    }
+    if off() {
+        static SAID: std::sync::Once = std::sync::Once::new();
+        SAID.call_once(|| {
+            tracing::info!(
+                size,
+                "host ray tracing: LARP_RT=off, the title's ray tracing block is served from title memory, no \
+                 card buffer"
+            );
+        });
+        let at = title(size);
+        if at != 0 {
+            blocks().title.insert(at);
+        }
+        return at;
     }
     let Some((resource, sparse)) = structure_buffer(size, "ray tracing structure memory", Backing::Block) else {
         C[C_BLOCKS_TITLE].fetch_add(1, Ordering::Relaxed);
@@ -6362,7 +6379,7 @@ fn scoped_uav_barriers<'a>(resources: impl IntoIterator<Item = &'a ID3D12Resourc
 /// named the copy stage. On Windows the UAV barriers are enough, and nothing
 /// is recorded.
 fn structure_copy_wait(l: &HostList, wait: crate::barriers::Wait) {
-    if crate::host::on_wine() {
+    if crate::vendor::policy().structure_copy_wait {
         crate::barriers::wait(l, wait);
     }
 }
