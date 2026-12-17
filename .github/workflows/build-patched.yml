@@ -1,0 +1,57 @@
+name: Build patched v0.7.7 (PR 2424)
+
+on:
+  push:
+    branches: [v0.7.7-pr2424]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build vodka.exe (fat LTO, x86-64-v3)
+        shell: pwsh
+        env:
+          RUSTFLAGS: -C target-cpu=x86-64-v3
+          CARGO_PROFILE_RELEASE_LTO: fat
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '1'
+        run: |
+          $kits = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
+          $dxc = Get-ChildItem "$kits\*\x64\dxc.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $dxc) { throw 'dxc.exe not found under Windows Kits' }
+          $env:DXC = $dxc.FullName
+          $env:VODKA_BUILD_ID = $env:GITHUB_SHA.Substring(0, 12) + '-' + (Get-Date).ToUniversalTime().ToString('yyyyMMddHHmmss')
+          Write-Host "VODKA_BUILD_ID=$env:VODKA_BUILD_ID DXC=$env:DXC"
+          cargo build --release --locked -p larp --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path -LiteralPath 'target\x86_64-pc-windows-msvc\release\vodka.exe')) { throw 'vodka.exe missing' }
+          if (-not (Get-ChildItem -LiteralPath 'target\shader-replace' -Recurse -Filter '*.dxil')) { throw 'no compiled shaders in target\shader-replace' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vodka-v0.7.7-pr2424-${{ github.sha }}
+          path: |
+            target/x86_64-pc-windows-msvc/release/vodka.exe
+            target/shader-replace/
+            !target/shader-replace/**/*.part
+          if-no-files-found: error
+          retention-days: 14
+
+  test:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: larp-gpu unit tests
+        shell: pwsh
+        run: |
+          cargo test --locked --lib -p larp-gpu
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
