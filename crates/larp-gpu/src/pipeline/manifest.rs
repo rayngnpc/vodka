@@ -250,6 +250,18 @@ const RUNTIME_ONLY: &[&str] = &[
     "LARP_LATEWARP_PATH",
     // Texture streaming pressure at run time; no shader or blob changes (#2766).
     "LARP_NEAR_THIN_OVER_BUDGET",
+    // With LARP_RT=off: passes of ours after the title's, and which of its passes run, not
+    // what any pipeline is described as (`crate::ambient`, `rt_left_out`).
+    "LARP_AMBIENT",
+    "LARP_AMBIENT_SHADE",
+    "LARP_AMBIENT_HOLD",
+    "LARP_AMBIENT_AIR",
+    "LARP_PROBE_NEUTRAL",
+    "LARP_RAYMISS_KEEP",
+    "LARP_RAYMISS_ALPHA",
+    "LARP_RT_SKIP_DEAD",
+    "LARP_RT_SKIP_GATHER_COPY",
+    "LARP_RT_RESOLVE",
     // CPU scheduling, audio, streaming and promoted-stage cache knobs.
     "LARP_DISABLE_ECOQOS",
     "LARP_PROMOTED_STAGE_CACHE",
